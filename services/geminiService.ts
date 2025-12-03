@@ -10,7 +10,18 @@ interface ImageData {
 // Helper to safely access process.env without crashing in browsers where process is undefined
 const getSystemApiKey = (): string | undefined => {
   try {
-    return process.env.API_KEY;
+    // Priority 1: Vite standard
+    // @ts-ignore
+    if (import.meta && import.meta.env && import.meta.env.VITE_API_KEY) {
+      // @ts-ignore
+      return import.meta.env.VITE_API_KEY;
+    }
+    
+    // Priority 2: Fallback to process.env (Legacy/Other)
+    if (process.env.VITE_API_KEY) return process.env.VITE_API_KEY;
+    if (process.env.API_KEY) return process.env.API_KEY;
+
+    return undefined;
   } catch (e) {
     return undefined;
   }
@@ -19,7 +30,7 @@ const getSystemApiKey = (): string | undefined => {
 const getAiClient = () => {
   const apiKey = getSystemApiKey();
   if (!apiKey) {
-    throw new Error("API Key is missing. Please set the API_KEY environment variable in your deployment settings.");
+    throw new Error("API Key is missing. Please set the VITE_API_KEY environment variable in your deployment settings.");
   }
   return new GoogleGenAI({ apiKey });
 };
