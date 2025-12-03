@@ -83,17 +83,27 @@ const App: React.FC = () => {
         setHasApiKey(hasKey);
       } else {
         // Fallback for standard environments (e.g., Netlify)
-        // We check if process.env.API_KEY is actually defined to prevent crashing
+        let key = '';
         try {
-          // Safe access to process.env.API_KEY
-          const apiKey = process.env.API_KEY;
-          if (apiKey && apiKey.length > 0) {
-            setHasApiKey(true);
-          } else {
-            setHasApiKey(false);
+          // Priority 1: Vite standard (exposed via import.meta.env)
+          // Note: In some setups import.meta might be undefined, so we guard it
+          // @ts-ignore
+          if (import.meta && import.meta.env && import.meta.env.VITE_API_KEY) {
+             // @ts-ignore
+             key = import.meta.env.VITE_API_KEY;
           }
-        } catch (e) {
-          // process is not defined in the browser
+        } catch (e) {}
+
+        if (!key) {
+           try {
+             // Priority 2: process.env (Legacy/Webpack)
+             key = process.env.VITE_API_KEY || process.env.API_KEY || '';
+           } catch (e) {}
+        }
+
+        if (key && key.length > 0) {
+          setHasApiKey(true);
+        } else {
           setHasApiKey(false);
         }
       }
@@ -270,21 +280,23 @@ const App: React.FC = () => {
                 <div className="text-left bg-gray-50 text-gray-700 p-5 rounded-lg border border-gray-200 text-sm">
                     <p className="font-bold text-base mb-2 text-indigo-700">⚠️ 배포 환경 설정 안내</p>
                     <p className="mb-3">
-                      현재 웹앱이 <strong>Netlify</strong> 등 외부 환경에서 실행되고 있습니다. 정상적인 작동을 위해 다음 설정을 완료해주세요.
+                      Netlify의 <strong>Environment variables</strong> 설정이 올바르지 않습니다. <br/>
+                      Vite 기반 프로젝트는 보안을 위해 환경변수 이름 앞에 <code>VITE_</code> 접두사가 필수입니다.
                     </p>
                     <ol className="list-decimal pl-5 space-y-2 mb-4">
                       <li>Netlify 대시보드(Site configuration)로 이동합니다.</li>
                       <li><strong>Environment variables</strong> 메뉴를 선택합니다.</li>
-                      <li>새 변수 추가(Add a variable):
+                      <li>
+                          기존 <code>API_KEY</code> 변수의 이름을 변경(Edit)합니다:
                           <ul className="list-disc pl-5 mt-1 text-xs text-gray-500">
-                              <li>Key: <code className="bg-white px-1 border rounded text-red-600">API_KEY</code></li>
-                              <li>Value: 본인의 Google Gemini API 키</li>
+                              <li>변경 전: <span className="line-through text-gray-400">API_KEY</span></li>
+                              <li>변경 후: <code className="bg-white px-1 border rounded text-red-600 font-bold">VITE_API_KEY</code></li>
                           </ul>
                       </li>
-                      <li>설정 저장 후 <strong>Re-deploy</strong>를 실행합니다.</li>
+                      <li>설정 저장 후 <strong>Re-deploy</strong>를 반드시 실행하세요.</li>
                     </ol>
                     <p className="text-xs text-gray-500 text-center">
-                      API 키가 없으신가요? <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline">여기서 발급받으세요</a>.
+                      설정을 변경했는데도 이 화면이 뜬다면 브라우저 캐시를 삭제해보세요.
                     </p>
                 </div>
             )}
